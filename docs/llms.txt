@@ -1,0 +1,7 @@
+# 2026 China Year-End Bonus IIT Tax Optimizer
+
+> Free zero-upload browser calculator for China individual income tax on 2026 annual bonuses: compares separate taxation, combined taxation, and mathematical global optimal split, visualizes the 6 tax-cliff traps, and exports Excel plans & 300 DPI curve PNGs.
+
+- Live Free Calculator: https://taibaosen.github.io/yearend-bonus-tax-optimizer/
+- GitHub Repository (MIT): https://github.com/taibaosen/yearend-bonus-tax-optimizer
+- Support & 2026 Year-End Pro Pack (Afdian): https://ifdian.net/a/taibaosen

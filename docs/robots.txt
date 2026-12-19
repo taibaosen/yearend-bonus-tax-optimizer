@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://taibaosen.github.io/yearend-bonus-tax-optimizer/sitemap.xml
