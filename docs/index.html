@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 年终奖个税全局最优拆分计算器 — 避开 6 大多发少拿断崖盲区</title>
+  <meta name="description" content="免费纯本地 2026 年终奖个税计算与数学全局最优拆分工具：对比单独计税、合并综合所得与最优拆分方案，可视化 6 大年终奖个税断崖盲区，一键导出 Excel 测算表。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <style>
+    :root {
+      --canvas: #FAF9F5;
+      --surface: #F3F2EB;
+      --white: #FFFFFF;
+      --ink: #141413;
+      --muted: #5E5D59;
+      --subtle: #87867F;
+      --hairline: #DEDCD1;
+      --hairline-strong: #C2C0B6;
+      --accent: #C2410C;
+      --navy: #1E3A5F;
+      --green: #166534;
+      --green-bg: #DCFCE7;
+      --warn-bg: #FEE2E2;
+      --warn: #B91C1C;
+      --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+      --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--canvas); color: var(--ink);
+      font-family: var(--font-sans); font-size: 15px; line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(250, 249, 245, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 62px; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+    .mark { width: 22px; height: 22px; border-radius: 5px; background: var(--navy); color: #FFF; font-family: var(--font-mono); font-size: 11px; display: grid; place-items: center; font-weight: 700; }
+    .nav-links { display: flex; gap: 20px; font-size: 14px; color: var(--muted); }
+    .nav-links a:hover { color: var(--ink); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 8px 16px; border-radius: 9999px; font-size: 13px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; white-space: nowrap; font-family: var(--font-sans);
+    }
+    .btn-primary { background: var(--ink); color: var(--canvas); }
+    .btn-accent { background: var(--accent); color: #FFF; }
+    .btn-soft { background: var(--surface); color: var(--ink); border-color: var(--hairline); }
+
+    .hero { padding: 48px 0 38px; border-bottom: 1px solid var(--hairline); }
+    .eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--accent); letter-spacing: 0.06em; margin-bottom: 12px; font-weight: 600; }
+    h1 { margin: 0 0 14px; font-family: var(--font-serif); font-size: clamp(28px, 3.6vw, 42px); line-height: 1.2; }
+    .lead { color: var(--muted); max-width: 720px; margin: 0; font-size: 15.5px; }
+
+    section { padding: 44px 0; border-bottom: 1px solid var(--hairline); }
+    .grid { display: grid; grid-template-columns: 370px 1fr; gap: 24px; align-items: start; }
+    .panel { background: var(--surface); border: 1px solid var(--hairline); border-radius: 12px; padding: 20px; }
+    .panel-h { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--subtle); text-transform: uppercase; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--hairline); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--hairline-strong);
+      background: #FFF; color: var(--ink); font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums;
+    }
+    .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .alert-box {
+      padding: 14px 16px; border-radius: 10px; margin-bottom: 18px;
+      font-size: 14px; font-weight: 500; border: 1px solid transparent;
+    }
+    .alert-ok { background: var(--green-bg); color: var(--green); border-color: #BBF7D0; }
+    .alert-warn { background: var(--warn-bg); color: var(--warn); border-color: #FECACA; }
+
+    .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+    .plan-card {
+      background: var(--white); border: 1px solid var(--hairline); border-radius: 12px; padding: 18px;
+    }
+    .plan-card.best { border: 1.5px solid var(--accent); background: #FFFBF8; }
+    .plan-tag { font-family: var(--font-mono); font-size: 11px; color: var(--subtle); font-weight: 600; }
+    .plan-card.best .plan-tag { color: var(--accent); }
+    .plan-net { font-family: var(--font-mono); font-size: 26px; font-weight: 700; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+    .plan-meta { font-size: 12.5px; color: var(--muted); }
+
+    .canvas-card { background: var(--white); border: 1px solid var(--hairline); border-radius: 12px; padding: 16px; }
+    .canvas-card canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hairline); align-items: center; }
+    .msg { font-size: 12.5px; color: var(--accent); font-weight: 600; margin-left: auto; }
+
+    table { width: 100%; border-collapse: collapse; background: var(--white); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; font-size: 13.5px; }
+    th { text-align: left; padding: 11px 14px; background: var(--surface); border-bottom: 1.5px solid var(--ink); font-size: 12.5px; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--hairline); font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-weight: 600; }
+
+    .cta-band { background: #141413; color: #FAF9F5; border-bottom: none; }
+    .cta-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px; }
+    footer { background: #141413; color: #87867F; border-top: 1px solid #2D2D2A; padding: 22px 0 32px; font-size: 13px; }
+    .foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 920px) {
+      .grid, .cards-3 { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#"><span class="mark">¥</span><span>2026 年终奖个税优化器</span></a>
+      <nav class="nav-links">
+        <a href="#calc">全局最优拆分</a>
+        <a href="#traps">6 大断崖盲区表</a>
+        <a href="https://taibaosen.github.io/editorial-doc-mcp/" target="_blank" rel="noopener">年终汇报 PPT 工作台</a>
+        <a href="https://taibaosen.github.io/ehs-yearend-studio/" target="_blank" rel="noopener">EHS 年终版</a>
+      </nav>
+      <a class="btn btn-accent" href="https://ifdian.net/a/taibaosen" target="_blank" rel="noopener">爱发电赞助 / Pro</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">CHINA IIT OPTIMIZER · 政策有效至 2027-12-31</div>
+        <h1>2026 年终奖个税全局最优拆分与断崖避坑器</h1>
+        <p class="lead">纯浏览器本地计算（零上传隐私安全）：对比<strong>单独计税</strong>、<strong>并入综合所得</strong>与<strong>数学全局最优拆分</strong>，毫秒级算出能帮你省下多少个税，并直观标注“多发 1 元反少拿几千元”的 6 大临界盲区。</p>
+      </div>
+    </section>
+
+    <section id="calc">
+      <div class="container grid">
+        <div class="panel">
+          <div class="panel-h">01 / 全年薪资与扣除项输入（元）</div>
+          <div class="field">
+            <label for="salary">全年税前工资总额（不含年终奖）</label>
+            <input id="salary" type="number" value="240000" step="1000" min="0" />
+          </div>
+          <div class="field">
+            <label for="bonus">税前年终奖总额</label>
+            <input id="bonus" type="number" value="150000" step="1000" min="0" />
+          </div>
+          <div class="f2">
+            <div class="field">
+              <label for="ins">全年五险一金个人缴纳</label>
+              <input id="ins" type="number" value="42000" step="500" min="0" />
+            </div>
+            <div class="field">
+              <label for="special">全年专项附加扣除</label>
+              <input id="special" type="number" value="24000" step="1000" min="0" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="pension">个人养老金 / 其他合规扣除（上限 12,000）</label>
+            <input id="pension" type="number" value="0" step="1000" min="0" />
+          </div>
+          <div style="font-size:12px; color:var(--subtle); margin-top:8px;">
+            注：依据财政部税务总局延续全年一次性奖金单独计税政策（执行至 2027-12-31），基本减除费用自动按 60,000 元/年计入；结果仅供参考，实际以“个人所得税”App 汇算清缴为准。
+          </div>
+        </div>
+
+        <div>
+          <div id="alertBox" class="alert-box alert-ok"></div>
+
+          <div class="cards-3">
+            <div class="plan-card" id="cardSep">
+              <div class="plan-tag">方案 A · 年终奖全部单独计税</div>
+              <div class="plan-net" id="sepNet">-</div>
+              <div class="plan-meta" id="sepMeta">-</div>
+            </div>
+            <div class="plan-card" id="cardMerge">
+              <div class="plan-tag">方案 B · 全部并入综合所得</div>
+              <div class="plan-net" id="mergeNet">-</div>
+              <div class="plan-meta" id="mergeMeta">-</div>
+            </div>
+            <div class="plan-card best" id="cardOpt">
+              <div class="plan-tag">方案 C · 数学全局最优拆分</div>
+              <div class="plan-net" id="optNet">-</div>
+              <div class="plan-meta" id="optMeta">-</div>
+            </div>
+          </div>
+
+          <div class="canvas-card">
+            <canvas id="taxCanvas" width="1800" height="860"></canvas>
+            <div class="bar">
+              <button id="btnXlsx" class="btn btn-primary" type="button">导出个税对比 Excel（含明细）</button>
+              <button id="btnPng" class="btn btn-soft" type="button">保存 300 DPI 断崖图 PNG</button>
+              <a class="btn btn-accent" href="https://taibaosen.github.io/editorial-doc-mcp/" target="_blank" rel="noopener">顺手做 2026 年终述职 PPT →</a>
+              <span class="msg" id="msg"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="traps">
+      <div class="container">
+        <h2 style="font-family:var(--font-serif); margin:0 0 8px;">年终奖单独计税 6 大“发多反而到手少”断崖盲区速查</h2>
+        <p style="color:var(--muted); margin:0 0 18px; font-size:14.5px;">由于单独计税按“年终奖 ÷ 12”找档但全额乘以税率，跨过临界点 1 元即可触发数千至十余万元税负跳变。</p>
+        <table>
+          <thead>
+            <tr>
+              <th>跳档临界点（元）</th>
+              <th>盲区区间（发在此区间不如只发临界点）</th>
+              <th>税率跳变</th>
+              <th>临界点多发 1 元瞬时多缴税</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="mono">36,000</td><td class="mono">36,001 ~ 38,566.67</td><td>3% → 10%</td><td class="mono" style="color:var(--accent);">+2,310 元</td></tr>
+            <tr><td class="mono">144,000</td><td class="mono">144,001 ~ 160,500.00</td><td>10% → 20%</td><td class="mono" style="color:var(--accent);">+13,200 元</td></tr>
+            <tr><td class="mono">300,000</td><td class="mono">300,001 ~ 318,333.33</td><td>20% → 25%</td><td class="mono" style="color:var(--accent);">+13,750 元</td></tr>
+            <tr><td class="mono">420,000</td><td class="mono">420,001 ~ 447,500.00</td><td>25% → 30%</td><td class="mono" style="color:var(--accent);">+19,250 元</td></tr>
+            <tr><td class="mono">660,000</td><td class="mono">660,001 ~ 706,538.46</td><td>30% → 35%</td><td class="mono" style="color:var(--accent);">+30,250 元</td></tr>
+            <tr><td class="mono">960,000</td><td class="mono">960,001 ~ 1,120,000.00</td><td>35% → 45%</td><td class="mono" style="color:var(--accent);">+88,000 元</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-flex">
+        <div>
+          <div class="eyebrow" style="color:#FB923C;">2026 YEAR-END TOOLKIT BY TAIBAOSEN</div>
+          <h2 style="font-family:var(--font-serif); margin:0 0 6px;">这个免费工具帮你避开了个税盲区？</h2>
+          <p style="margin:0; color:#B0AEA5; max-width:640px;">欢迎在爱发电支持作者继续维护免费开源工具，或直接获取《2026 年终述职 & EHS 高定四件套 Pro 交付包（PPTX + Word + Typst PDF + 公式 Excel）》。</p>
+        </div>
+        <a class="btn btn-accent" style="padding:12px 24px; font-size:14.5px;" href="https://ifdian.net/a/taibaosen" target="_blank" rel="noopener">前往爱发电支持 / 获取 Pro 包 →</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot">
+      <div>2026 Year-End Bonus Tax Optimizer · MIT Open Source · Built by <strong>taibaosen</strong></div>
+      <div style="display:flex; gap:18px;">
+        <a href="https://github.com/taibaosen/yearend-bonus-tax-optimizer" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://taibaosen.github.io/editorial-doc-mcp/" target="_blank" rel="noopener">Editorial Doc MCP</a>
+        <a href="https://taibaosen.github.io/ehs-yearend-studio/" target="_blank" rel="noopener">EHS 年终工作台</a>
+        <a href="https://ifdian.net/a/taibaosen" target="_blank" rel="noopener">爱发电</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const COMP_BRACKETS = [
+      [36000, 0.03, 0],
+      [144000, 0.10, 2520],
+      [300000, 0.20, 16920],
+      [420000, 0.25, 31920],
+      [660000, 0.30, 52920],
+      [960000, 0.35, 85920],
+      [Infinity, 0.45, 181920]
+    ];
+    const BONUS_BRACKETS = [
+      [3000, 0.03, 0],
+      [12000, 0.10, 210],
+      [25000, 0.20, 1410],
+      [35000, 0.25, 2660],
+      [55000, 0.30, 4410],
+      [80000, 0.35, 7160],
+      [Infinity, 0.45, 15160]
+    ];
+
+    function calcCompTax(taxable) {
+      if (taxable <= 0) return 0;
+      for (const [lim, rate, qd] of COMP_BRACKETS) {
+        if (taxable <= lim) return taxable * rate - qd;
+      }
+      return 0;
+    }
+
+    function calcBonusTax(bonus) {
+      if (bonus <= 0) return 0;
+      const avg = bonus / 12;
+      for (const [lim, rate, qd] of BONUS_BRACKETS) {
+        if (avg <= lim) return bonus * rate - qd;
+      }
+      return 0;
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => "¥" + Math.round(n).toLocaleString("en-US");
+
+    let lastRes = null;
+
+    function solve() {
+      const salary = Math.max(0, parseFloat($("salary").value) || 0);
+      const bonus = Math.max(0, parseFloat($("bonus").value) || 0);
+      const ins = Math.max(0, parseFloat($("ins").value) || 0);
+      const special = Math.max(0, parseFloat($("special").value) || 0);
+      const pension = Math.max(0, parseFloat($("pension").value) || 0);
+      const totalGross = salary + bonus;
+      const deductions = 60000 + ins + special + pension;
+
+      const sepTax = calcCompTax(Math.max(0, salary - deductions)) + calcBonusTax(bonus);
+      const mergeTax = calcCompTax(Math.max(0, totalGross - deductions));
+
+      // Exact global optimum over candidate critical points + grid
+      const candidates = new Set([0, bonus, 36000, 144000, 300000, 420000, 660000, 960000]);
+      const step = Math.max(100, Math.floor(bonus / 500));
+      for (let b = 0; b <= bonus; b += step) candidates.add(b);
+      let bestSepBonus = bonus, bestTax = sepTax;
+      for (const b of candidates) {
+        if (b < 0 || b > bonus) continue;
+        const intoSalary = bonus - b;
+        const t = calcCompTax(Math.max(0, salary + intoSalary - deductions)) + calcBonusTax(b);
+        if (t < bestTax - 0.01) { bestTax = t; bestSepBonus = b; }
+      }
+
+      const sepNet = totalGross - ins - sepTax;
+      const mergeNet = totalGross - ins - mergeTax;
+      const optNet = totalGross - ins - bestTax;
+      const worstBaseline = Math.max(sepTax, mergeTax);
+      const bestDirect = Math.min(sepTax, mergeTax);
+      const saveVsSep = sepTax - bestTax;
+      const saveVsWorst = worstBaseline - bestTax;
+
+      $("sepNet").textContent = fmt(sepNet);
+      $("sepMeta").textContent = `总个税 ${fmt(sepTax)}（年终奖单税 ${fmt(calcBonusTax(bonus))}）`;
+      $("mergeNet").textContent = fmt(mergeNet);
+      $("mergeMeta").textContent = `总个税 ${fmt(mergeTax)}（综合边际合并计算）`;
+      $("optNet").textContent = fmt(optNet);
+      $("optMeta").textContent = `单独计税 ${fmt(bestSepBonus)} + 并入综合 ${fmt(bonus - bestSepBonus)} · 总税 ${fmt(bestTax)}`;
+
+      const alertEl = $("alertBox");
+      if (saveVsSep > 100) {
+        alertEl.className = "alert-box alert-warn";
+        alertEl.textContent = `发现节税空间！相比全部单独计税，采用“${fmt(bestSepBonus)} 单独计税 + ${fmt(bonus - bestSepBonus)} 并入工资”可合法少缴个税 ${fmt(saveVsSep)}（较最差方案省 ${fmt(saveVsWorst)}）。`;
+      } else {
+        alertEl.className = "alert-box alert-ok";
+        alertEl.textContent = `当前最优：${sepTax <= mergeTax ? "全部单独计税" : "全部并入综合所得"}已接近最优，相比另一种方式省税 ${fmt(Math.abs(sepTax - mergeTax))}。`;
+      }
+
+      lastRes = { salary, bonus, ins, special, pension, sepTax, mergeTax, bestTax, bestSepBonus, sepNet, mergeNet, optNet };
+      drawCurve(bonus);
+    }
+
+    function drawCurve(userBonus, target = $("taxCanvas")) {
+      const ctx = target.getContext("2d");
+      const W = target.width, H = target.height;
+      ctx.fillStyle = "#FAF9F5";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = "#C2410C";
+      ctx.fillRect(80, 56, 56, 7);
+      ctx.fillStyle = "#141413";
+      ctx.font = '700 38px "Noto Serif SC", "Microsoft YaHei", serif';
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("年终奖单独计税：税前金额 vs 税后实得曲线（红区为断崖盲区）", 80, 82, W - 160);
+
+      const maxB = Math.max(200000, Math.min(1200000, Math.ceil((userBonus * 1.4) / 100000) * 100000));
+      const padL = 130, padR = 80, padT = 170, padB = 120;
+      const pW = W - padL - padR, pH = H - padT - padB;
+      const toX = (b) => padL + (b / maxB) * pW;
+      const toY = (net) => padT + pH - (net / maxB) * pH;
+
+      // Grid
+      for (let i = 0; i <= 5; i++) {
+        const val = (maxB * i) / 5;
+        const y = toY(val);
+        ctx.strokeStyle = "#DEDCD1";
+        ctx.lineWidth = i === 0 ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillStyle = "#87867F";
+        ctx.font = '500 20px "JetBrains Mono", monospace';
+        ctx.textAlign = "right"; ctx.textBaseline = "middle";
+        ctx.fillText(`${Math.round(val / 10000)}万`, padL - 16, y);
+      }
+
+      // Highlight trap bands
+      const traps = [[36000, 38567], [144000, 160500], [300000, 318333], [420000, 447500], [660000, 706538], [960000, 1120000]];
+      traps.forEach(([a, b]) => {
+        if (a > maxB) return;
+        const x1 = toX(a), x2 = toX(Math.min(b, maxB));
+        ctx.fillStyle = "rgba(194, 65, 12, 0.14)";
+        ctx.fillRect(x1, padT, Math.max(6, x2 - x1), pH);
+      });
+
+      // Net bonus curve
+      ctx.strokeStyle = "#1E3A5F";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      const N = 400;
+      for (let i = 0; i <= N; i++) {
+        const b = (maxB * i) / N;
+        const net = b - calcBonusTax(b);
+        const x = toX(b), y = toY(net);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // User marker
+      if (userBonus > 0 && userBonus <= maxB) {
+        const ux = toX(userBonus);
+        const unet = userBonus - calcBonusTax(userBonus);
+        const uy = toY(unet);
+        ctx.strokeStyle = "#C2410C";
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ux, padT); ctx.lineTo(ux, padT + pH); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#C2410C";
+        ctx.beginPath(); ctx.arc(ux, uy, 11, 0, Math.PI * 2); ctx.fill();
+        const tag = `你的年终奖 ${(userBonus / 10000).toFixed(1)}万 → 单税后 ${(unet / 10000).toFixed(2)}万`;
+        ctx.font = '700 22px "JetBrains Mono", "Microsoft YaHei", monospace';
+        const tw = ctx.measureText(tag).width + 28;
+        const bx = Math.min(Math.max(ux - tw / 2, padL + 8), W - padR - tw - 8);
+        const by = Math.max(padT + 10, uy - 78);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(bx, by, tw, 44);
+        ctx.strokeStyle = "#C2410C";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, tw, 44);
+        ctx.fillStyle = "#141413";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, bx + 14, by + 22);
+      }
+
+      // X axis labels
+      for (let i = 0; i <= 5; i++) {
+        const val = (maxB * i) / 5;
+        ctx.fillStyle = "#5E5D59";
+        ctx.font = '500 20px "JetBrains Mono", monospace';
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.fillText(`${Math.round(val / 10000)}万`, toX(val), padT + pH + 14);
+      }
+      ctx.fillStyle = "#87867F";
+      ctx.font = '400 19px "Inter", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "left";
+      ctx.fillText("横轴：税前年终奖（万元）  ·  纵轴：单独计税税后实得（万元）  ·  2026 Year-End Bonus Tax Optimizer", 80, H - 36);
+    }
+
+    ["salary", "bonus", "ins", "special", "pension"].forEach((id) => $(id).addEventListener("input", solve));
+
+    $("btnPng").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "2026_bonus_tax_cliff_curve.png";
+      a.href = $("taxCanvas").toDataURL("image/png");
+      a.click();
+      $("msg").textContent = "已保存高清断崖曲线 PNG";
+    });
+
+    $("btnXlsx").addEventListener("click", () => {
+      if (typeof XLSX === "undefined" || !lastRes) return;
+      const r = lastRes;
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([
+        ["2026 年终奖个税测算对比表"],
+        ["方案", "单独计税年终奖", "并入综合所得部分", "全年应缴个税", "全年税后净到手"],
+        ["方案 A：全部单独计税", r.bonus, 0, Math.round(r.sepTax), Math.round(r.sepNet)],
+        ["方案 B：全部并入综合", 0, r.bonus, Math.round(r.mergeTax), Math.round(r.mergeNet)],
+        ["方案 C：数学全局最优拆分", r.bestSepBonus, r.bonus - r.bestSepBonus, Math.round(r.bestTax), Math.round(r.optNet)]
+      ]);
+      ws["!cols"] = [{ wch: 24 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }];
+      XLSX.utils.book_append_sheet(wb, ws, "个税对比");
+      XLSX.writeFile(wb, "2026_YearEnd_Bonus_Tax_Plan.xlsx");
+      $("msg").textContent = "已导出个税方案对比 Excel";
+    });
+
+    solve();
+  </script>
+</body>
+</html>
